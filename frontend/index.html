@@ -87,13 +87,26 @@
                 <h3 id="cat-time-idle">—</h3>
               </article>
             </section>
+            <article class="panel current-activity-card">
+              <div class="section-head section-head--strip">
+                <div>
+                  <h3>Activité actuelle</h3>
+                  <p id="idle-live-sub" class="strip-sub">Dernière activité clavier/souris : —</p>
+                </div>
+                <span id="live-idle-pill" class="idle-live-pill">—</span>
+              </div>
+              <div class="current-activity-grid">
+                <span id="live-category-chip" class="live-category-chip">—</span>
+                <p id="live-activity-primary" class="live-activity-primary">—</p>
+                <p id="live-window-title" class="live-window-title" hidden>—</p>
+              </div>
+            </article>
             <article class="panel category-strip-card">
               <div class="section-head section-head--strip">
                 <div>
                   <h3>Répartition du jour</h3>
                   <p id="idle-threshold-hint" class="strip-sub">Seuil inactivité : —</p>
                 </div>
-                <p id="live-app-badge" class="live-app-badge">—</p>
               </div>
               <div id="category-day-bar" class="category-day-bar" role="img" aria-label="Répartition du temps par catégorie"></div>
               <div class="category-legend">
@@ -103,6 +116,13 @@
                 <span><span class="lg-dot lg-dot--other" aria-hidden="true"></span>Autre</span>
                 <span><span class="lg-dot lg-dot--idle" aria-hidden="true"></span>Inactivité</span>
               </div>
+            </article>
+            <article class="panel category-progress-card">
+              <div class="section-head">
+                <h3>Progression par catégorie (jour)</h3>
+                <p class="strip-sub">Pourcentage du temps enregistré aujourd’hui</p>
+              </div>
+              <div id="category-progress-rows" class="category-progress-rows" aria-label="Barres de progression par catégorie"></div>
             </article>
             <section class="cards-grid metrics-complement-grid">
               <article class="panel stat-card">

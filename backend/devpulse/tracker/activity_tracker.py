@@ -1,6 +1,5 @@
 """
-Suivi Windows : fenêtre active + inactivité (GetLastInputInfo).
-ctypes + psutil — uniquement Windows.
+Suivi Windows : fenêtre active (titre inclus) + inactivité via GetLastInputInfo (clavier/souris).
 """
 
 from __future__ import annotations
@@ -16,7 +15,7 @@ import psutil
 
 from devpulse.config import idle_threshold_seconds
 from devpulse.database import storage
-from devpulse.tracker.categories import categorize
+from devpulse.tracker.categories import categorize, communication_detail_label
 
 user32 = ctypes.windll.user32
 kernel32 = ctypes.windll.kernel32
@@ -36,13 +35,27 @@ def _idle_seconds() -> float:
     return max(0.0, elapsed_ms / 1000.0)
 
 
-def _foreground_pid() -> int | None:
-    hwnd = user32.GetForegroundWindow()
+def _foreground_hwnd() -> int:
+    return int(user32.GetForegroundWindow() or 0)
+
+
+def _foreground_pid(hwnd: int) -> int | None:
     if not hwnd:
         return None
     pid = ctypes.c_ulong(0)
     user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
     return int(pid.value) if pid.value else None
+
+
+def _window_title(hwnd: int) -> str:
+    if not hwnd:
+        return ""
+    length = user32.GetWindowTextLengthW(hwnd)
+    if length <= 0:
+        return ""
+    buf = ctypes.create_unicode_buffer(length + 2)
+    user32.GetWindowTextW(hwnd, buf, length + 2)
+    return (buf.value or "").strip()
 
 
 def _process_name(pid: int | None) -> str:
@@ -54,6 +67,12 @@ def _process_name(pid: int | None) -> str:
         return "unknown"
 
 
+def _snapshot_detail(cat: str, proc: str, title: str) -> str:
+    if cat != "communication":
+        return ""
+    return communication_detail_label(proc, title)
+
+
 class ActivityTracker:
     def __init__(self, tick_seconds: float = 1.0):
         self.tick_seconds = tick_seconds
@@ -62,16 +81,35 @@ class ActivityTracker:
         self.lock = threading.Lock()
         self.current_process: str = ""
         self.current_category: str = "other"
+        self.current_window_title: str = ""
         self.last_tick_iso: str = ""
         self._idle_threshold = idle_threshold_seconds()
+        self._last_idle_seconds: float = 0.0
 
     def snapshot(self) -> dict[str, Any]:
         with self.lock:
+            proc = self.current_process
+            cat = self.current_category
+            title = self.current_window_title
+            label = proc
+            if cat == "communication":
+                hint = communication_detail_label(proc, title)
+                if hint:
+                    label = f"{hint} · {proc}"
+                else:
+                    label = proc
+            elif cat == "idle":
+                label = "Inactivité (aucune entrée clavier/souris)"
+            detail = _snapshot_detail(cat, proc, title)
             return {
-                "process": self.current_process,
-                "category": self.current_category,
+                "process": proc,
+                "category": cat,
+                "window_title": title[:220] if title else "",
+                "activity_label": label,
+                "detail": detail,
                 "last_tick_at": self.last_tick_iso,
                 "idle_threshold_seconds": self._idle_threshold,
+                "idle_seconds": round(self._last_idle_seconds, 1),
             }
 
     def start(self) -> None:
@@ -91,44 +129,60 @@ class ActivityTracker:
         seg_start: datetime | None = None
         seg_proc = ""
         seg_cat = ""
+        seg_title = ""
 
         while not self._stop.is_set():
             now = datetime.now()
             day = now.strftime("%Y-%m-%d")
             idle_sec = _idle_seconds()
-            pid = _foreground_pid()
+            hwnd = _foreground_hwnd()
+            pid = _foreground_pid(hwnd)
             proc = _process_name(pid)
+            title = _window_title(hwnd)
 
             idle_sec_threshold = idle_threshold_seconds()
             if idle_sec >= idle_sec_threshold:
                 cat = "idle"
             else:
-                cat = categorize(proc)
+                cat = categorize(proc, title)
 
             with self.lock:
                 self.current_process = proc
                 self.current_category = cat
+                self.current_window_title = title
                 self.last_tick_iso = now.isoformat()
                 self._idle_threshold = idle_sec_threshold
+                self._last_idle_seconds = idle_sec
 
             if seg_start is None:
                 seg_start = now
                 seg_proc = proc
                 seg_cat = cat
-            elif proc != seg_proc or cat != seg_cat:
-                dur = int((now - seg_start).total_seconds())
-                if dur > 0:
-                    storage.insert_focus_session(
-                        str(uuid.uuid4()),
-                        seg_start.isoformat(),
-                        now.isoformat(),
-                        seg_proc,
-                        seg_cat,
-                        dur,
-                    )
-                seg_start = now
-                seg_proc = proc
-                seg_cat = cat
+                seg_title = title
+            else:
+                prev_detail = _snapshot_detail(seg_cat, seg_proc, seg_title)
+                next_detail = _snapshot_detail(cat, proc, title)
+                if (
+                    proc != seg_proc
+                    or cat != seg_cat
+                    or prev_detail != next_detail
+                ):
+                    dur = int((now - seg_start).total_seconds())
+                    if dur > 0:
+                        detail = _snapshot_detail(seg_cat, seg_proc, seg_title)
+                        storage.insert_focus_session(
+                            str(uuid.uuid4()),
+                            seg_start.isoformat(),
+                            now.isoformat(),
+                            seg_proc,
+                            seg_cat,
+                            dur,
+                            detail,
+                        )
+                    seg_start = now
+                    seg_proc = proc
+                    seg_cat = cat
+                    seg_title = title
 
             storage.add_seconds(day, cat, 1)
             time.sleep(self.tick_seconds)

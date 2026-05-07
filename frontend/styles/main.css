@@ -459,23 +459,6 @@ h1, h2, h3, h4, .menu-item, .primary-btn, .secondary-btn, .ghost-btn, .label, .b
   text-transform: none;
 }
 
-.live-app-badge {
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: rgba(0, 229, 255, 0.06);
-  color: var(--cyan);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  font-family: "Orbitron", sans-serif;
-  max-width: min(420px, 100%);
-  text-align: right;
-  line-height: 1.35;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
 .category-day-bar {
   display: flex;
   height: 14px;
@@ -582,6 +565,254 @@ h1, h2, h3, h4, .menu-item, .primary-btn, .secondary-btn, .ghost-btn, .label, .b
 .lg-dot--idle {
   background: rgba(152, 162, 191, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.current-activity-card {
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.current-activity-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 36px rgba(0, 0, 0, 0.32),
+    0 0 20px rgba(41, 121, 255, 0.1);
+}
+
+.idle-live-pill {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-family: "Orbitron", sans-serif;
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  background: rgba(0, 229, 255, 0.08);
+  color: var(--cyan);
+}
+
+.idle-live-pill.is-idle {
+  border-color: rgba(152, 162, 191, 0.45);
+  background: rgba(152, 162, 191, 0.1);
+  color: var(--muted);
+}
+
+.current-activity-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.live-category-chip {
+  align-self: flex-start;
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-family: "Orbitron", sans-serif;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+}
+
+.live-category-chip--code {
+  color: var(--red);
+  border-color: rgba(255, 59, 63, 0.35);
+  background: rgba(255, 59, 63, 0.08);
+}
+
+.live-category-chip--web {
+  color: var(--cyan);
+  border-color: rgba(0, 229, 255, 0.35);
+  background: rgba(0, 229, 255, 0.06);
+}
+
+.live-category-chip--communication {
+  color: #bc8dff;
+  border-color: rgba(138, 43, 226, 0.35);
+  background: rgba(138, 43, 226, 0.1);
+}
+
+.live-category-chip--idle {
+  color: var(--muted);
+}
+
+.live-category-chip--other {
+  color: #aab;
+}
+
+.live-activity-primary {
+  margin: 0;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  letter-spacing: 0.02em;
+  color: var(--text);
+  font-family: "Inter", sans-serif;
+}
+
+.live-window-title {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+  line-height: 1.45;
+  font-family: "Inter", sans-serif;
+}
+
+.category-progress-card {
+  padding: 20px;
+}
+
+.category-progress-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cat-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.cat-progress-label {
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-family: "Orbitron", sans-serif;
+  color: var(--muted);
+}
+
+.cat-progress-time {
+  font-size: 0.72rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-family: "Inter", sans-serif;
+}
+
+.cat-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(8, 12, 24, 0.65);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.cat-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 320ms var(--ease-smooth);
+}
+
+.cat-progress-fill--code {
+  background: linear-gradient(90deg, #ff3b3f, #ff6b6e);
+  box-shadow: 0 0 12px rgba(255, 59, 63, 0.35);
+}
+
+.cat-progress-fill--web {
+  background: linear-gradient(90deg, #00b8d9, var(--cyan));
+}
+
+.cat-progress-fill--communication {
+  background: linear-gradient(90deg, #7c4dff, #b57fff);
+}
+
+.cat-progress-fill--other {
+  background: linear-gradient(90deg, rgba(152, 162, 191, 0.55), rgba(152, 162, 191, 0.3));
+}
+
+.cat-progress-fill--idle {
+  background: linear-gradient(90deg, rgba(255, 59, 63, 0.35), rgba(152, 162, 191, 0.5));
+}
+
+.session-chip {
+  display: inline-block;
+  padding: 3px 8px;
+  margin-right: 8px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  font-size: 0.54rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-family: "Orbitron", sans-serif;
+  vertical-align: middle;
+}
+
+.session-chip--code {
+  color: var(--red);
+  border: 1px solid rgba(255, 59, 63, 0.35);
+  background: rgba(255, 59, 63, 0.08);
+}
+
+.session-chip--web {
+  color: var(--cyan);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  background: rgba(0, 229, 255, 0.06);
+}
+
+.session-chip--communication {
+  color: #bc8dff;
+  border: 1px solid rgba(138, 43, 226, 0.35);
+  background: rgba(138, 43, 226, 0.1);
+}
+
+.session-chip--idle {
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.session-chip--other {
+  color: #aab;
+  border: 1px solid var(--border);
+}
+
+.activity-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.activity-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.activity-row-primary {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.activity-row-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}
+
+.activity-row-score {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+}
+
+.history-session-main--rich .history-primary {
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.history-session-main--rich .activity-row-meta {
+  margin-top: 6px;
+}
+
+.history-points {
+  font-size: 0.72rem;
 }
 
 .content-grid {
@@ -992,6 +1223,14 @@ h1, h2, h3, h4, .menu-item, .primary-btn, .secondary-btn, .ghost-btn, .label, .b
   flex: 0 0 auto;
   background: linear-gradient(145deg, rgba(138, 43, 226, 0.18), rgba(41, 121, 255, 0.08));
   border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+#activity-list > li.activity-row--server {
+  align-items: flex-start;
+}
+
+#activity-list > li.activity-row--server::before {
+  display: none;
 }
 
 #activity-list > li:hover {

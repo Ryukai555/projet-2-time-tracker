@@ -305,9 +305,15 @@ function categoryLabelFr(cat) {
 }
 
 function mapServerSession(s) {
+  const cat = s.category || "other";
+  const proc = s.process_name || "";
+  const detail = (s.detail || "").trim();
+  const primary = detail ? `${detail} · ${proc}` : proc;
   return {
     id: s.id,
-    title: `${categoryLabelFr(s.category)} · ${s.process_name}`,
+    title: primary,
+    subtitle: categoryLabelFr(cat),
+    categoryKey: cat,
     project: s.category,
     durationSeconds: s.duration_seconds,
     points: Math.max(5, Math.round(s.duration_seconds / 30)),
@@ -388,6 +394,52 @@ function renderCategoryKpis() {
   });
 }
 
+/** Barres horizontales : part du temps par catégorie (jour). */
+function renderCategoryProgressBars() {
+  const wrap = document.querySelector("#category-progress-rows");
+  if (!wrap) return;
+
+  if (!apiOnline || !lastDashboard?.today?.by_category) {
+    wrap.innerHTML =
+      '<p class="category-bar-empty">Données disponibles lorsque le backend est connecté.</p>';
+    return;
+  }
+
+  const bc = lastDashboard.today.by_category;
+  const order = [
+    ["code", "Code"],
+    ["web", "Web"],
+    ["communication", "Communication"],
+    ["other", "Autre"],
+    ["idle", "Inactivité"],
+  ];
+  const total = order.reduce((s, [k]) => s + (bc[k] ?? 0), 0);
+  wrap.innerHTML = "";
+
+  if (total <= 0) {
+    wrap.innerHTML =
+      '<p class="category-bar-empty">Pas encore de données aujourd\'hui.</p>';
+    return;
+  }
+
+  order.forEach(([key, label]) => {
+    const sec = bc[key] ?? 0;
+    const pctRaw = (sec / total) * 100;
+    const pct = Math.round(pctRaw * 10) / 10;
+    const row = document.createElement("div");
+    row.className = "cat-progress-row";
+    row.innerHTML =
+      `<div class="cat-progress-meta">` +
+      `<span class="cat-progress-label">${label}</span>` +
+      `<span class="cat-progress-time">${formatHours(sec)} (${pct}%)</span>` +
+      `</div>` +
+      `<div class="cat-progress-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">` +
+      `<div class="cat-progress-fill cat-progress-fill--${key}" style="width:${pctRaw}%"></div>` +
+      `</div>`;
+    wrap.appendChild(row);
+  });
+}
+
 /** Barre empilée proportionnelle (répartition du jour). */
 function renderCategoryDayBar() {
   const wrap = document.querySelector("#category-day-bar");
@@ -429,31 +481,80 @@ function renderCategoryDayBar() {
   });
 }
 
-/** Fenêtre active + seuil d'inactivité (contexte live). */
+/** Carte activité live + seuils idle (GetLastInputInfo côté serveur). */
 function renderLiveContext() {
   const hint = document.querySelector("#idle-threshold-hint");
-  const badge = document.querySelector("#live-app-badge");
   const hero = document.querySelector("#hero-status-span");
+  const idleSub = document.querySelector("#idle-live-sub");
+  const idlePill = document.querySelector("#live-idle-pill");
+  const chip = document.querySelector("#live-category-chip");
+  const primary = document.querySelector("#live-activity-primary");
+  const wtitle = document.querySelector("#live-window-title");
 
   if (!apiOnline || !lastDashboard?.live) {
     if (hint) hint.textContent = "Seuil inactivité : —";
-    if (badge) badge.textContent = "Application active : —";
+    if (idleSub) idleSub.textContent = "Dernière activité clavier/souris : —";
+    if (idlePill) {
+      idlePill.textContent = "—";
+      idlePill.classList.remove("is-idle");
+    }
+    if (chip) {
+      chip.textContent = "—";
+      chip.className = "live-category-chip";
+    }
+    if (primary) primary.textContent = "—";
+    if (wtitle) {
+      wtitle.textContent = "";
+      wtitle.hidden = true;
+    }
     if (hero) hero.textContent = "Performance optimale";
     return;
   }
 
   const live = lastDashboard.live;
+  const thr = live.idle_threshold_seconds ?? 90;
+  const idleSec = typeof live.idle_seconds === "number" ? live.idle_seconds : null;
+
   if (hint) {
-    hint.textContent = `Seuil inactivité : ${live.idle_threshold_seconds}s sans entrée clavier/souris`;
+    hint.textContent = `Seuil inactivité : ${thr}s sans entrée clavier/souris (mesure système)`;
   }
-  if (badge) {
-    badge.textContent = `${live.process} · ${categoryLabelFr(live.category)}`;
+  if (idleSub) {
+    idleSub.textContent =
+      idleSec != null
+        ? `Dernière frappe / souris : il y a ${idleSec}s`
+        : "Dernière activité clavier/souris : —";
+  }
+  if (idlePill) {
+    const isIdleState = live.category === "idle";
+    idlePill.textContent = isIdleState ? "Inactif" : "Actif";
+    idlePill.classList.toggle("is-idle", isIdleState);
+  }
+  if (chip) {
+    const cat = live.category || "other";
+    chip.textContent = categoryLabelFr(cat);
+    chip.className = `live-category-chip live-category-chip--${cat}`;
+  }
+  if (primary) {
+    primary.textContent =
+      live.activity_label || live.process || "—";
+  }
+  if (wtitle) {
+    const t = live.window_title || "";
+    if (t) {
+      const short = t.length > 96 ? `${t.slice(0, 96)}…` : t;
+      wtitle.textContent = `« ${short} »`;
+      wtitle.title = t;
+      wtitle.hidden = false;
+    } else {
+      wtitle.textContent = "";
+      wtitle.hidden = true;
+    }
   }
   if (hero) {
     hero.textContent =
       live.category === "idle"
-        ? "Inactivité détectée (clavier / souris)"
-        : "Fenêtre suivie en temps réel";
+        ? `Inactivité · seuil ${thr}s atteint`
+        : "Suivi fenêtre active en direct";
   }
 }
 
@@ -472,6 +573,7 @@ async function refreshDashboard() {
     renderStats();
     renderCategoryKpis();
     renderCategoryDayBar();
+    renderCategoryProgressBars();
     renderLiveContext();
     renderBars();
     renderInsightsBars();
@@ -484,6 +586,7 @@ async function refreshDashboard() {
     renderStats();
     renderCategoryKpis();
     renderCategoryDayBar();
+    renderCategoryProgressBars();
     renderLiveContext();
     renderBars();
     renderInsightsBars();
@@ -540,7 +643,8 @@ function activitiesSortedDesc() {
 function matchesDashboardFilter(entry) {
   const q = uiPrefs.query.trim().toLowerCase();
   if (!q) return true;
-  return `${entry.title} ${entry.project}`.toLowerCase().includes(q);
+  const sub = entry.subtitle || "";
+  return `${entry.title} ${entry.project} ${sub}`.toLowerCase().includes(q);
 }
 
 function startOfWeekMonday(ref) {
@@ -730,6 +834,16 @@ function renderDashboardActivityLi(entry) {
     hour: "2-digit",
     minute: "2-digit",
   });
+  if (entry._source === "server") {
+    const cat = escapeAttr(entry.categoryKey || "other");
+    const chip = entry.subtitle
+      ? `<span class="session-chip session-chip--${cat}">${escapeHtml(entry.subtitle)}</span>`
+      : "";
+    const safePrimary = escapeHtml(entry.title);
+    return `<li class="activity-row activity-row--server">${chip}<div class="activity-row-main"><span class="activity-row-primary">${safePrimary}</span><span class="activity-row-meta">${formatTime(
+      entry.durationSeconds
+    )} · ${when}</span></div><strong class="activity-row-score">+${entry.points} pts</strong></li>`;
+  }
   const safeTitle = escapeHtml(entry.title);
   const safeProject = escapeHtml(entry.project);
   return `<li><span>${safeTitle}<br /><em>Projet · ${safeProject} · ${formatTime(
@@ -750,14 +864,26 @@ function renderHistoryActivityLi(entry) {
   const safeProject = escapeHtml(entry.project);
   const idAttr = escapeAttr(sid);
   const selected = uiPrefs.selectedSessionIds.includes(sid);
+  const chip =
+    entry._source === "server" && entry.subtitle
+      ? `<span class="session-chip session-chip--${escapeAttr(entry.categoryKey || "other")}">${escapeHtml(entry.subtitle)}</span>`
+      : "";
+  const meta =
+    entry._source === "server"
+      ? `<span class="activity-row-meta">${formatTime(entry.durationSeconds)} · ${when}</span>`
+      : `<em>Projet · ${safeProject} · ${formatTime(entry.durationSeconds)} · ${when}</em>`;
+  const mainClass =
+    entry._source === "server" ? "history-session-main history-session-main--rich" : "history-session-main";
+  const footerPts =
+    entry._source === "server"
+      ? `<strong class="history-points">+${entry.points} pts</strong>`
+      : `<strong>+${entry.points} pts<br /><em>${when}</em></strong>`;
   return `<li class="history-session-row${selected ? " is-selected" : ""}" data-session-id="${idAttr}">
     <button type="button" class="session-select-btn" role="checkbox" aria-checked="${selected}" aria-label="Sélectionner cette session" data-session-id="${idAttr}">
       <span class="session-select-box" aria-hidden="true"></span>
     </button>
-    <div class="history-session-main"><span>${safeTitle}<br /><em>Projet · ${safeProject} · ${formatTime(
-    entry.durationSeconds
-  )}</em></span></div>
-    <strong>+${entry.points} pts<br /><em>${when}</em></strong>
+    <div class="${mainClass}">${chip}<span class="history-primary">${safeTitle}</span><br />${meta}</div>
+    ${footerPts}
   </li>`;
 }
 
@@ -925,6 +1051,7 @@ function renderAll() {
   renderStats();
   renderCategoryKpis();
   renderCategoryDayBar();
+  renderCategoryProgressBars();
   renderLiveContext();
   renderBars();
   renderInsightsBars();

@@ -24,6 +24,12 @@ def get_connection() -> sqlite3.Connection:
     return conn
 
 
+def _ensure_focus_sessions_detail(conn: sqlite3.Connection) -> None:
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(focus_sessions)")}
+    if "detail" not in cols:
+        conn.execute("ALTER TABLE focus_sessions ADD COLUMN detail TEXT DEFAULT ''")
+
+
 def init_db() -> None:
     with _db_lock:
         conn = get_connection()
@@ -43,13 +49,15 @@ def init_db() -> None:
                     ended_at TEXT NOT NULL,
                     process_name TEXT NOT NULL,
                     category TEXT NOT NULL,
-                    duration_seconds INTEGER NOT NULL
+                    duration_seconds INTEGER NOT NULL,
+                    detail TEXT DEFAULT ''
                 );
 
                 CREATE INDEX IF NOT EXISTS idx_focus_sessions_end
                 ON focus_sessions (ended_at DESC);
                 """
             )
+            _ensure_focus_sessions_detail(conn)
             conn.commit()
         finally:
             conn.close()
@@ -82,6 +90,7 @@ def insert_focus_session(
     process_name: str,
     category: str,
     duration_seconds: int,
+    detail: str = "",
 ) -> None:
     with _db_lock:
         conn = get_connection()
@@ -89,8 +98,8 @@ def insert_focus_session(
             conn.execute(
                 """
                 INSERT OR REPLACE INTO focus_sessions
-                (id, started_at, ended_at, process_name, category, duration_seconds)
-                VALUES (?, ?, ?, ?, ?, ?)
+                (id, started_at, ended_at, process_name, category, duration_seconds, detail)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     session_id,
@@ -99,6 +108,7 @@ def insert_focus_session(
                     process_name,
                     category,
                     duration_seconds,
+                    detail or "",
                 ),
             )
             conn.commit()
@@ -171,7 +181,8 @@ def last_sessions(limit: int = 50) -> list[dict[str, Any]]:
         try:
             rows = conn.execute(
                 """
-                SELECT id, started_at, ended_at, process_name, category, duration_seconds
+                SELECT id, started_at, ended_at, process_name, category, duration_seconds,
+                       COALESCE(detail, '') AS detail
                 FROM focus_sessions
                 ORDER BY ended_at DESC
                 LIMIT ?
