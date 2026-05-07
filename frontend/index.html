@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DevPulse — Tableau de bord</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles/main.css" />
+  </head>
+  <body>
+    <div class="bg-grid"></div>
+    <div class="app-shell">
+      <aside class="sidebar panel">
+        <div class="brand">
+          <div>
+            <p>Hub de commande futuriste</p>
+          </div>
+        </div>
+
+        <nav class="menu">
+          <button type="button" class="menu-item is-active" data-route="dashboard">Tableau de bord</button>
+          <button type="button" class="menu-item" data-route="timer">Sprint</button>
+          <button type="button" class="menu-item" data-route="projects">Projets</button>
+          <button type="button" class="menu-item" data-route="insights">Analyses</button>
+          <button type="button" class="menu-item" data-route="history">Historique</button>
+          <button type="button" class="menu-item" data-route="settings">Paramètres</button>
+        </nav>
+
+        <button type="button" id="start-sprint-btn" class="primary-btn">Lancer le sprint</button>
+        <div class="sidebar-footer">
+          <button type="button" class="menu-item" id="sidebar-support-btn" data-app-action="support">Support</button>
+          <button type="button" class="menu-item" id="sidebar-account-btn" data-app-action="account">Compte</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar panel">
+          <div class="search-wrap">
+            <input type="search" id="dashboard-search-input" autocomplete="off" placeholder="Filtrer les sessions récentes…" aria-label="Filtrer les sessions récentes" />
+          </div>
+          <div class="topbar-right">
+            <button type="button" class="icon-btn" id="notifications-btn" data-app-action="notifications" aria-label="Notifications">◌</button>
+            <button type="button" id="open-settings-btn" class="icon-btn" aria-label="Paramètres">⚙</button>
+            <div class="profile-chip">
+              <div aria-hidden="true"></div>
+              <img src="assets/images/bolt.svg" alt="" />
+            </div>
+          </div>
+        </header>
+
+        <section class="views">
+          <section class="view is-active" data-view="dashboard">
+            <section class="hero-head">
+              <div>
+                <h2>Tableau de bord</h2>
+                <p>Etat systeme: <span id="hero-status-span">Performance optimale</span></p>
+              </div>
+              <div class="status">
+                <span class="dot" id="api-status-dot"></span>
+                <span id="api-status-text">Connexion au suivi…</span>
+              </div>
+            </section>
+            <section class="cards-grid category-kpi-grid">
+              <article class="panel stat-card">
+                <div class="stat-head"><span class="icon red">&lt;/&gt;</span><p class="badge badge-red cat-kpi-badge">—</p></div>
+                <p class="label">Temps Code</p>
+                <h3 id="cat-time-code">—</h3>
+              </article>
+              <article class="panel stat-card">
+                <div class="stat-head"><span class="icon cyan">◎</span><p class="badge badge-cyan cat-kpi-badge">—</p></div>
+                <p class="label">Temps Web</p>
+                <h3 id="cat-time-web">—</h3>
+              </article>
+              <article class="panel stat-card">
+                <div class="stat-head"><span class="icon purple">✉</span><p class="badge badge-purple cat-kpi-badge">—</p></div>
+                <p class="label">Temps Communication</p>
+                <h3 id="cat-time-comm">—</h3>
+              </article>
+              <article class="panel stat-card">
+                <div class="stat-head"><span class="icon red">○</span><p class="badge badge-red cat-kpi-badge cat-kpi-badge--idle">—</p></div>
+                <p class="label">Temps inactif</p>
+                <h3 id="cat-time-idle">—</h3>
+              </article>
+            </section>
+            <article class="panel category-strip-card">
+              <div class="section-head section-head--strip">
+                <div>
+                  <h3>Répartition du jour</h3>
+                  <p id="idle-threshold-hint" class="strip-sub">Seuil inactivité : —</p>
+                </div>
+                <p id="live-app-badge" class="live-app-badge">—</p>
+              </div>
+              <div id="category-day-bar" class="category-day-bar" role="img" aria-label="Répartition du temps par catégorie"></div>
+              <div class="category-legend">
+                <span><span class="lg-dot lg-dot--code" aria-hidden="true"></span>Code</span>
+                <span><span class="lg-dot lg-dot--web" aria-hidden="true"></span>Web</span>
+                <span><span class="lg-dot lg-dot--comm" aria-hidden="true"></span>Communication</span>
+                <span><span class="lg-dot lg-dot--other" aria-hidden="true"></span>Autre</span>
+                <span><span class="lg-dot lg-dot--idle" aria-hidden="true"></span>Inactivité</span>
+              </div>
+            </article>
+            <section class="cards-grid metrics-complement-grid">
+              <article class="panel stat-card">
+                <div class="stat-head"><span class="icon red">◷</span><p class="badge badge-red">Aucune donnee</p></div>
+                <p class="label">Temps productif cumulé</p>
+                <h3 id="stat-dev-time">0h</h3>
+              </article>
+              <article class="panel stat-card">
+                <div class="stat-head"><span class="icon cyan">⚡</span><p class="badge badge-cyan">Aucune donnee</p></div>
+                <p class="label">Score focus (part Code)</p>
+                <h3><span id="stat-focus-score">0</span><span>/100</span></h3>
+              </article>
+              <article class="panel stat-card">
+                <div class="stat-head"><span class="icon purple">✦</span><p class="badge badge-purple">Aucune donnee</p></div>
+                <p class="label">Applications (7 j.)</p>
+                <h3 id="stat-active-projects">0</h3>
+              </article>
+            </section>
+            <section class="content-grid">
+              <article class="panel chart-card">
+                <div class="section-head">
+                  <div>
+                    <h3>Focus hebdomadaire</h3>
+                    <p id="weekly-range-label">7 derniers jours</p>
+                  </div>
+                  <div class="chip-row" id="weekly-metric-toggle" role="group" aria-label="Mode graphique">
+                    <button type="button" class="ghost-btn is-active" data-weekly-metric="duration">Temps</button>
+                    <button type="button" class="ghost-btn" data-weekly-metric="sessions">Sessions</button>
+                  </div>
+                </div>
+                <div class="bars" id="weekly-bars">
+                  <div class="bar-wrap"><div class="bar" data-day="1" style="--h: 0%"></div><span>Lun</span></div>
+                  <div class="bar-wrap"><div class="bar" data-day="2" style="--h: 0%"></div><span>Mar</span></div>
+                  <div class="bar-wrap"><div class="bar" data-day="3" style="--h: 0%"></div><span>Mer</span></div>
+                  <div class="bar-wrap"><div class="bar" data-day="4" style="--h: 0%"></div><span>Jeu</span></div>
+                  <div class="bar-wrap"><div class="bar" data-day="5" style="--h: 0%"></div><span>Ven</span></div>
+                  <div class="bar-wrap"><div class="bar" data-day="6" style="--h: 0%"></div><span>Sam</span></div>
+                  <div class="bar-wrap"><div class="bar" data-day="0" style="--h: 0%"></div><span>Dim</span></div>
+                </div>
+              </article>
+              <div class="right-stack">
+                <article class="panel timer-card">
+                  <p class="label">Session</p>
+                  <h3 id="timer-display">00:00</h3>
+                  <p id="timer-task" class="timer-task">Prêt à lancer votre premier sprint.</p>
+                  <div class="timer-actions">
+                    <button type="button" id="start-btn" class="primary-btn">Lancer le sprint</button>
+                    <button type="button" id="pause-btn" class="secondary-btn">Pause</button>
+                    <button type="button" id="reset-btn" class="secondary-btn">Terminer la session</button>
+                  </div>
+                </article>
+                <article class="panel streak-card">
+                  <div class="icon cyan">↻</div>
+                  <div>
+                    <p>Serie focus</p>
+                    <p class="streak-count"><span id="streak-count">0</span> jour</p>
+                    <div class="streak-bars">
+                      <span></span><span></span><span></span><span></span>
+                      <span></span><span></span><span></span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </section>
+            <section class="panel history-card">
+              <div class="section-head">
+                <h3>Sessions recentes</h3>
+                <button type="button" class="ghost-btn" id="dashboard-goto-history-btn">Voir historique</button>
+              </div>
+              <ul id="activity-list"></ul>
+              <p id="activity-empty" class="empty-state">Aucune session pour le moment</p>
+            </section>
+          </section>
+
+          <section class="view" data-view="timer">
+            <section class="hero-head"><div><h2>Sprint</h2><p>Session: <span>En cours</span></p></div></section>
+            <section class="panel timer-card timer-page-card">
+              <p class="label">Session</p>
+              <h3 id="timer-display-page">00:00</h3>
+              <p id="timer-task-page" class="timer-task">Prêt à lancer votre premier sprint.</p>
+              <div class="timer-actions">
+                <button type="button" id="start-btn-page" class="primary-btn">Lancer le sprint</button>
+                <button type="button" id="pause-btn-page" class="secondary-btn">Pause</button>
+                <button type="button" id="reset-btn-page" class="secondary-btn">Terminer la session</button>
+              </div>
+            </section>
+            <section class="panel templates-card">
+              <div class="section-head">
+                <h3>Modèles de session</h3>
+                <p>Lancement sprint</p>
+              </div>
+              <div id="template-quick-list" class="template-quick-list"></div>
+            </section>
+          </section>
+
+          <section class="view" data-view="projects">
+            <section class="hero-head"><div><h2>Projets</h2><p>État pipeline : <span id="projects-pipeline-span">Aucun projet actif</span></p></div></section>
+            <section class="cards-grid">
+              <article class="panel stat-card"><p class="label" id="projects-active-label">Aucun projet pour le moment</p><h3 id="projects-active-count">0</h3></article>
+              <article class="panel stat-card"><p class="label">Sessions suivies</p><h3 id="projects-session-count">0</h3></article>
+              <article class="panel stat-card"><p class="label">Temps session cumule</p><h3 id="projects-total-time">0h</h3></article>
+            </section>
+          </section>
+
+          <section class="view" data-view="insights">
+            <section class="hero-head"><div><h2>Analyses</h2><p>Vue focus : <span>Métriques</span></p></div></section>
+            <section class="panel chart-card">
+              <div class="section-head"><h3>Tendance focus</h3><p>30 derniers jours</p></div>
+              <div class="bars" id="insights-bars">
+                <div class="bar-wrap"><div class="bar insights-bar" data-insights-slot="0" style="--h: 0%"></div><span>W1</span></div>
+                <div class="bar-wrap"><div class="bar insights-bar" data-insights-slot="1" style="--h: 0%"></div><span>W2</span></div>
+                <div class="bar-wrap"><div class="bar insights-bar" data-insights-slot="2" style="--h: 0%"></div><span>W3</span></div>
+                <div class="bar-wrap"><div class="bar insights-bar" data-insights-slot="3" style="--h: 0%"></div><span>W4</span></div>
+                <div class="bar-wrap"><div class="bar insights-bar" data-insights-slot="4" style="--h: 0%"></div><span>W5</span></div>
+                <div class="bar-wrap"><div class="bar insights-bar" data-insights-slot="5" style="--h: 0%"></div><span>W6</span></div>
+                <div class="bar-wrap"><div class="bar insights-bar" data-insights-slot="6" style="--h: 0%"></div><span>W7</span></div>
+              </div>
+            </section>
+          </section>
+
+          <section class="view" data-view="history">
+            <section class="hero-head"><div><h2>Historique</h2><p>Flux d'archives : <span>Dernières sessions</span></p></div></section>
+            <section class="panel history-card">
+              <div class="section-head section-head--history">
+                <div class="section-head-titles">
+                  <h3>Historique des sessions</h3>
+                  <p id="history-selection-hint" class="history-selection-hint" aria-live="polite"></p>
+                </div>
+                <div class="history-toolbar-actions">
+                  <button type="button" class="ghost-btn ghost-btn--compact" id="history-select-all-btn" disabled>
+                    Tout sélectionner
+                  </button>
+                  <button type="button" class="ghost-btn" id="export-history-btn">Exporter</button>
+                  <button type="button" class="ghost-btn ghost-btn--danger" id="delete-selected-sessions-btn" disabled>
+                    Supprimer
+                  </button>
+                </div>
+              </div>
+              <ul id="history-list"></ul>
+              <p id="history-empty" class="empty-state">Aucune session pour le moment</p>
+            </section>
+          </section>
+
+          <section class="view" data-view="settings">
+            <section class="hero-head"><div><h2>Paramètres</h2><p>Contrôle application : <span>Adaptez votre espace et vos préférences.</span></p></div></section>
+            <section class="panel settings-card">
+              <div class="settings-grid">
+                <label class="setting-field">
+                  <span>Durée cible par session (minutes)</span>
+                  <input id="setting-duration" type="number" min="1" max="240" step="1" />
+                </label>
+                <label class="setting-field">
+                  <span>Nom du projet courant</span>
+                  <input id="setting-project" type="text" maxlength="60" placeholder="General" />
+                </label>
+                <label class="setting-toggle">
+                  <span>Animations interface</span>
+                  <input id="setting-animations" type="checkbox" />
+                </label>
+              </div>
+              <div class="settings-actions">
+                <button type="button" id="save-settings-btn" class="primary-btn">Enregistrer les paramètres</button>
+                <button type="button" id="reset-all-btn" class="secondary-btn danger">Réinitialiser toutes les données</button>
+              </div>
+              <div class="templates-settings">
+                <h3 class="settings-subtitle">Modèles de session</h3>
+                <div class="template-builder">
+                  <input id="template-name-input" type="text" maxlength="32" placeholder="Nom du modèle" />
+                  <input id="template-minutes-input" type="number" min="1" max="240" placeholder="Durée (min)" />
+                  <input id="template-project-input" type="text" maxlength="60" placeholder="Projet" />
+                  <button type="button" id="add-template-btn" class="secondary-btn">Ajouter un modèle</button>
+                </div>
+                <div id="template-settings-list" class="template-settings-list"></div>
+              </div>
+            </section>
+          </section>
+        </section>
+        <button type="button" class="fab" id="fab-new-sprint-btn" aria-label="Nouveau sprint">+</button>
+      </main>
+    </div>
+    <div id="toast-container" class="toast-container"></div>
+
+    <script>
+      window.DEVPULSE_API = window.DEVPULSE_API || "http://127.0.0.1:8765";
+    </script>
+    <script src="scripts/app.js"></script>
+  </body>
+</html>
