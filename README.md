@@ -88,5 +88,3 @@ frontend/
 ## Structure des routes API
 
 Les préfixes sont inchangés pour le client : `/api/health`, `/api/live`, `/api/dashboard`, `/api/stats/*`, `/api/history/sessions`, etc.
-
-Si un dossier vide `stitch_nexus_time_dashboard` apparaît encore à la racine (après migration), supprimez-le manuellement dans l’explorateur lorsqu’aucun programme ne l’utilise.
